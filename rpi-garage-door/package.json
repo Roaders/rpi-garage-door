@@ -1,6 +1,6 @@
 {
     "name": "rpi-garage-door",
-    "version": "1.6.0",
+    "version": "2.0.0",
     "description": "",
     "main": "index.js",
     "scripts": {
