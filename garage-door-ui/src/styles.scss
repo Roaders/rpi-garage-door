@@ -1,26 +1,33 @@
 /* You can add global styles to this file, and also import other style files */
 
-@import "~bootstrap/scss/bootstrap";
-
 body{
     padding: 1rem;
 }
 
+// Bootstrap 5 shrinks headings on narrow screens; keep the larger Bootstrap 4 sizes for the status on phones
+h1{
+    font-size: 2.5rem;
+}
+
+h2{
+    font-size: 2rem;
+}
+
 .container-closed{
     & .home-icon{
-        color: theme-color("success");
+        color: var(--bs-success);
     }
 }
 
 .container-open{
     & .home-icon{
-        color: theme-color("danger");
+        color: var(--bs-danger);
     }
 }
 
 .container-unknown{
     & .home-icon{
-        color: theme-color("warning");
+        color: var(--bs-warning);
     }
 }
 

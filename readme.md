@@ -2,6 +2,8 @@
 
 ## Install
 
+Requires Node.js 22 or later. On 32-bit Raspberry Pi OS use Node.js 22: Node.js 24 and later only have 64-bit builds for ARM.
+
 ### Clone from github and build
 (this can take a while on a raspberry pi)
 

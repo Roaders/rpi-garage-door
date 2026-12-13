@@ -1,9 +1,9 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { IGarageDoorStatus, DOOR_STATUS, isDefined, IStatusChangeImage } from '../../../shared';
+import { IGarageDoorStatus, DOOR_STATUS, isDefined, IStatusChangeImage } from '../../../shared/contracts';
 import { GarageDoorService } from '../../../rpi-garage-door/src';
-import { Observable, from, defer, Subject, empty, of } from 'rxjs';
+import { Observable, from, defer, Subject, EMPTY, of } from 'rxjs';
 import { mergeMap, catchError, map, distinctUntilKeyChanged, filter, shareReplay, tap } from 'rxjs/operators';
-import { PiCameraFactory } from 'src/factory';
+import { PiCameraFactory } from '../factory';
 import { promises as fsPromises } from 'fs';
 import { createImageDTO } from '../helpers';
 
@@ -21,7 +21,10 @@ export class ImagesService {
         return this._snapSubject.asObservable();
     }
 
-    constructor(private garageDoorService: GarageDoorService, @Optional() private cameraFactory?: PiCameraFactory) {
+    constructor(
+        private garageDoorService: GarageDoorService,
+        @Optional() private cameraFactory?: PiCameraFactory,
+    ) {
         this.listenForEvents();
 
         this.startStream().subscribe((image) => this._snapSubject.next(image));
@@ -81,7 +84,7 @@ export class ImagesService {
 
         const cameraFactory = this.cameraFactory;
         if (cameraFactory == null) {
-            return empty();
+            return EMPTY;
         }
 
         const snapInProgress = defer(() => {

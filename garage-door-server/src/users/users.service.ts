@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { join } from 'path';
 import { existsSync, promises } from 'fs';
-import chalk from 'chalk';
+import { styleText } from 'util';
 import { IUserAuth, IUser, IUserToken } from '../../../shared';
 
 @Injectable()
@@ -12,7 +12,7 @@ export class UsersService {
         const usersPath = join(__dirname, '../../../../', 'users.json');
 
         if (!existsSync(usersPath)) {
-            console.log(chalk.red(`Users file not found. Exiting.`));
+            console.log(styleText('red', `Users file not found. Exiting.`));
             return;
         }
 
@@ -36,7 +36,7 @@ export class UsersService {
         if (existsSync(tokensPath)) {
             tokens = JSON.parse((await promises.readFile(tokensPath)).toString());
         } else {
-            console.log(chalk.red(`findFromRefreshToken: Tokens file not found. Exiting.`));
+            console.log(styleText('red', `findFromRefreshToken: Tokens file not found. Exiting.`));
             return;
         }
 

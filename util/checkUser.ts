@@ -3,7 +3,7 @@ import { compareSync } from 'bcryptjs';
 import { join } from 'path';
 import { IUserAuth } from '../shared';
 import { existsSync, readFileSync } from 'fs';
-import chalk from 'chalk';
+import { styleText } from 'util';
 
 console.log(`Check user credentials:`);
 
@@ -16,7 +16,7 @@ function checkCredentials(username: string, password: string) {
 
         users = JSON.parse(readFileSync(usersPath).toString());
     } else {
-        return chalk.red(`Users file not found. Exiting.`);
+        return styleText('red', `Users file not found. Exiting.`);
     }
 
     const user: IUserAuth | undefined = users.filter((user) => user.username === username)[0];
@@ -39,9 +39,9 @@ async function validateUser() {
     if (typeof result === 'string') {
         console.log(result);
     } else if (!result) {
-        console.log(chalk.yellow(`Username or password incorrect`));
+        console.log(styleText('yellow', `Username or password incorrect`));
     } else {
-        console.log(chalk.green(`User successfully logged in`));
+        console.log(styleText('green', `User successfully logged in`));
     }
 }
 

@@ -11,7 +11,10 @@ import { verify } from 'jsonwebtoken';
 
 @Injectable()
 export class AuthService {
-    constructor(private usersService: UsersService, private jwtService: JwtService) {}
+    constructor(
+        private usersService: UsersService,
+        private jwtService: JwtService,
+    ) {}
 
     public validateToken(token?: string) {
         if (token == null) {

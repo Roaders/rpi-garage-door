@@ -1,14 +1,18 @@
 {
-    "/api/*": {
+    "/api": {
         "target": "http://localhost:3000",
         "secure": false,
-        "logLevel": "debug",
         "changeOrigin": true
     },
-    "/images/*": {
+    "/images": {
         "target": "http://localhost:3000",
         "secure": false,
-        "logLevel": "debug",
         "changeOrigin": true
+    },
+    "/socket.io": {
+        "target": "http://localhost:3000",
+        "secure": false,
+        "changeOrigin": true,
+        "ws": true
     }
 }

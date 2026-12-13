@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { getStatusStyle, getLockIcon, stringifyError } from 'src/app/helpers';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { getStatusStyle, getLockIcon, stringifyError } from '../../helpers';
 import { subtract, format } from 'date-and-time';
 import { IStatusChangeImage, GarageDoorHttpService } from '../../../../../shared';
 import { from } from 'rxjs';
@@ -7,6 +7,9 @@ import { from } from 'rxjs';
 @Component({
     selector: 'history',
     templateUrl: './history.component.html',
+    standalone: false,
+    // state is set from promises and socket events, so check on every zone.js change detection run
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./history.component.scss'],
 })
 export class HistoryComponent implements OnInit {
@@ -64,10 +67,13 @@ export class HistoryComponent implements OnInit {
     public getTimeStamp(image: IStatusChangeImage) {
         const now = new Date();
         const statusTimestamp = new Date(image.timestamp);
-        const difference = subtract(
-            new Date(now.getFullYear(), now.getMonth(), now.getDate()),
-            new Date(statusTimestamp.getFullYear(), statusTimestamp.getMonth(), statusTimestamp.getDate()),
-        ).toDays();
+        // subtract(from, to) returns to - from. Round as days either side of a clock change are 23 or 25 hours.
+        const difference = Math.round(
+            subtract(
+                new Date(statusTimestamp.getFullYear(), statusTimestamp.getMonth(), statusTimestamp.getDate()),
+                new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+            ).toDays().value,
+        );
 
         switch (difference) {
             case 0:

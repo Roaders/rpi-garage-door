@@ -1,4 +1,4 @@
-import io from 'socket.io-client';
+import { io, Socket } from 'socket.io-client';
 import { IAuthToken, ILoggingTarget } from './contracts';
 import { Subject, interval, Subscription } from 'rxjs';
 import { take, mergeMap } from 'rxjs/operators';
@@ -8,10 +8,13 @@ const initialReconnectDelay = 500;
 const maxReconnectDelay = 60000;
 
 export class SocketFactory {
-    constructor(private logger: ILoggingTarget, private baseUrl: string) {}
+    constructor(
+        private logger: ILoggingTarget,
+        private baseUrl: string,
+    ) {}
 
-    private _socket: SocketIOClient.Socket | undefined;
-    private _socketSubject = new Subject<SocketIOClient.Socket>();
+    private _socket: Socket | undefined;
+    private _socketSubject = new Subject<Socket>();
     private _token: IAuthToken | undefined;
 
     private _reconnectSubscription: Subscription | undefined;
@@ -44,7 +47,7 @@ export class SocketFactory {
         }
 
         try {
-            const socket = io(`${this.baseUrl}?token=${token.access_token}`, { reconnection: false });
+            const socket = io(this.baseUrl, { query: { token: token.access_token }, reconnection: false });
             this._socket = socket;
 
             socket.on('connect', () => {
@@ -52,14 +55,8 @@ export class SocketFactory {
                 this.resetReconnection();
             });
 
-            socket.on('reconnect', () => this.logger.log(`SocketFactory: reconnect`));
-            socket.on('reconnect_failed', () => this.logger.log(`SocketFactory: reconnect_failed`));
-            socket.on('reconnect_error', () => this.logger.log(`SocketFactory: reconnect_error`));
-            socket.on('reconnecting', (count: number) => this.logger.log(`SocketFactory: reconnecting ${count}`));
-            socket.on('error', (error: any) => this.logger.log(`SocketFactory: Error from stream: ${error}`));
-
-            socket.on('connect_error', () => {
-                this.logger.log(`SocketFactory: connect_error`);
+            socket.on('connect_error', (error) => {
+                this.logger.log(`SocketFactory: connect_error: ${error.message}`);
                 this._socket?.close();
                 this.attemptConnection(tokenFactory);
             });
@@ -69,11 +66,11 @@ export class SocketFactory {
                 this._socket?.close();
                 this.attemptConnection(tokenFactory);
             });
+
+            this._socketSubject.next(socket);
         } catch (e) {
             this.logger.log(`SocketFactory: Error setting up stream: ${e}`);
         }
-
-        this._socketSubject.next(this._socket);
     }
 
     /**

@@ -3,10 +3,9 @@
     "compilerOptions": {
         "outDir": "nodes",
         "rootDir": "../",
-        "baseUrl": "../",
         "declaration": false
     },
-    "files": [ 
+    "files": [
         "garage-door.ts",
         "garage-door-config.ts"
     ]

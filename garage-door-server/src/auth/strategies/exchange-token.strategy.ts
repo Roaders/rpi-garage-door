@@ -2,7 +2,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
 import { Injectable } from '@nestjs/common';
 import { IUser, IRefreshToken } from '../../../../shared';
-import { UsersService } from 'src/users/users.service';
+import { UsersService } from '../../users/users.service';
 import { jwtConstants } from '../constants';
 
 @Injectable()

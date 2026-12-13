@@ -6,4 +6,4 @@ export const jwtConstants = {
     secret: process.env.jwtSecret,
     tokenExpiry: '5m',
     refreshExpiry: '14 days',
-};
+} as const;

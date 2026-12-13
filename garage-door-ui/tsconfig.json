@@ -2,24 +2,18 @@
     "extends": "../tsconfig.json",
     "compileOnSave": false,
     "compilerOptions": {
-        "baseUrl": "./",
         "rootDir": "../",
         "outDir": "./dist/out-tsc",
         "sourceMap": true,
         "declaration": false,
-        "downlevelIteration": true,
-        "experimentalDecorators": true,
-        "module": "esnext",
-        "moduleResolution": "node",
+        "module": "preserve",
         "importHelpers": true,
-        "target": "es2015",
-        "lib": [
-            "es2018",
-            "dom"
-        ]
+        "emitDecoratorMetadata": false,
+        "target": "es2022",
+        "lib": ["es2022", "dom"]
     },
     "angularCompilerOptions": {
-        "fullTemplateTypeCheck": true,
-        "strictInjectionParameters": true
+        "strictInjectionParameters": true,
+        "strictTemplates": true
     }
 }

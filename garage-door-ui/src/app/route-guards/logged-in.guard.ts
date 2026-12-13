@@ -4,7 +4,10 @@ import { AuthTokenService } from '../../../../shared';
 
 @Injectable()
 export class LoggedInGuard implements CanActivate {
-    constructor(private tokenService: AuthTokenService, private router: Router) {}
+    constructor(
+        private tokenService: AuthTokenService,
+        private router: Router,
+    ) {}
 
     canActivate(): boolean {
         if (this.tokenService.authToken == null) {

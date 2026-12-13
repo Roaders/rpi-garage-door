@@ -1,7 +1,7 @@
 import { IGarageDoorStatus, UPDATE_DOOR_STATUS, DOOR_STATUS } from '../../../shared';
 import { AsyncIterableServiceFactory, AsyncIterableService } from './async-iterable.service';
 import gpio from 'rpi-gpio';
-import { combineLatest, from, Observable, fromEvent } from 'rxjs';
+import { combineLatest, from, Observable, fromEvent, lastValueFrom } from 'rxjs';
 import { take, map, tap, delay, mergeMap } from 'rxjs/operators';
 import { getStatus } from '../helpers/status-helper';
 import { IGarageDoorOptions } from '../contracts';
@@ -46,7 +46,7 @@ export class GarageDoorService {
             )
             .subscribe();
 
-        combineLatest(openPinPromise, closePinPromise)
+        combineLatest([openPinPromise, closePinPromise])
             .pipe(mergeMap(() => this.updateStatusFromPins()))
             .subscribe();
     }
@@ -54,15 +54,15 @@ export class GarageDoorService {
     public readonly events: AsyncIterableService<IGarageDoorStatus>;
 
     public async getState(): Promise<IGarageDoorStatus> {
-        return combineLatest(
-            this.readPin(this._options.doorOpenSwitchPin),
-            this.readPin(this._options.doorClosedSwitchPin),
-        )
-            .pipe(
+        return lastValueFrom(
+            combineLatest([
+                this.readPin(this._options.doorOpenSwitchPin),
+                this.readPin(this._options.doorClosedSwitchPin),
+            ]).pipe(
                 map(([doorOpen, doorClosed]) => getStatus(doorOpen, doorClosed, this._status?.status)),
                 map<DOOR_STATUS, IGarageDoorStatus>((status) => ({ status })),
-            )
-            .toPromise();
+            ),
+        );
     }
 
     public setState(value: IGarageDoorStatus<UPDATE_DOOR_STATUS>): IGarageDoorStatus {
@@ -136,8 +136,8 @@ export class GarageDoorService {
                 : this._options.buttonPressRelayPin;
 
         // Set relay to on
-        return from(gpio.promise.write(targetPin, !this._options.invertRelayControl))
-            .pipe(
+        return lastValueFrom(
+            from(gpio.promise.write(targetPin, !this._options.invertRelayControl)).pipe(
                 // wait for delay
                 delay(this._options.buttonPressInterval),
                 //set relay to off
@@ -148,8 +148,8 @@ export class GarageDoorService {
                         this._options.doorTimeout,
                     );
                 }),
-            )
-            .toPromise();
+            ),
+        );
     }
 
     private handleTimeout() {

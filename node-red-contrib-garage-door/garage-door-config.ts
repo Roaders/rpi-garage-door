@@ -1,4 +1,4 @@
-import { Red, Node, NodeProperties } from 'node-red';
+import { NodeAPI, Node, NodeDef } from 'node-red';
 import {
     IGarageDoorStatus,
     SocketFactory,
@@ -9,15 +9,14 @@ import {
 } from '../shared';
 import { from, Observable } from 'rxjs';
 
-export interface IGarageDoorConfigProperties extends NodeProperties {
+export interface IGarageDoorConfigProperties extends NodeDef {
     port: number;
     host: string;
     protocol: 'http' | 'https';
 }
 
-export interface IGarageDoorConfigNode extends Node {
+export interface IGarageDoorConfigNode extends Node<{ username: string; password: string }> {
     doorStatus: IGarageDoorStatus | undefined;
-    credentials: { username: string; password: string };
     setStatus: (status: UPDATE_DOOR_STATUS) => Observable<IGarageDoorStatus>;
 }
 
@@ -30,9 +29,9 @@ function onStatusChange(node: IGarageDoorConfigNode, status: IGarageDoorStatus) 
     node.emit('doorStatus', status);
 }
 
-module.exports = function (module: Red) {
+module.exports = function (RED: NodeAPI) {
     function GarageDoorConfig(this: IGarageDoorConfigNode, config: IGarageDoorConfigProperties) {
-        module.nodes.createNode(this, config);
+        RED.nodes.createNode(this, config);
 
         const socketFactory = new SocketFactory(this, getBaseUrl(config));
         const authTokenService = new AuthTokenService(new NodeTokenStore());
@@ -54,7 +53,7 @@ module.exports = function (module: Red) {
         );
     }
 
-    module.nodes.registerType('garage-door-config', GarageDoorConfig, {
+    RED.nodes.registerType('garage-door-config', GarageDoorConfig, {
         credentials: {
             username: { type: 'text' },
             password: { type: 'password' },

@@ -1,12 +1,15 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { IGarageDoorStatus, GarageDoorHttpService, AuthTokenService } from '../../../../../shared';
 import { Router } from '@angular/router';
-import { getStatusStyle, getLockIcon } from 'src/app/helpers';
+import { getStatusStyle, getLockIcon } from '../../helpers';
 import { from } from 'rxjs';
 
 @Component({
     selector: 'garage-door',
     templateUrl: './garage-door.component.html',
+    standalone: false,
+    // state is set from promises and socket events, so check on every zone.js change detection run
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./garage-door.component.scss'],
 })
 export class GarageDoorComponent implements OnInit {

@@ -24,7 +24,8 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
             }
         });
 
-        const previous = this.failedAttempts.get(req.ip);
+        const ip = req.ip ?? '';
+        const previous = this.failedAttempts.get(ip);
         if (previous != null && previous.count >= maxFailedAttempts) {
             throw new HttpException('Too many failed login attempts. Try again later.', HttpStatus.TOO_MANY_REQUESTS);
         }
@@ -32,14 +33,14 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
         const user = await this.authService.validateUser(username, password);
 
         if (!user) {
-            this.failedAttempts.set(req.ip, {
+            this.failedAttempts.set(ip, {
                 count: (previous?.count ?? 0) + 1,
                 firstFailure: previous?.firstFailure ?? now,
             });
             throw new UnauthorizedException();
         }
 
-        this.failedAttempts.delete(req.ip);
+        this.failedAttempts.delete(ip);
         return user;
     }
 }

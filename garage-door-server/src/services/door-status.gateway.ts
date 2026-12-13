@@ -1,12 +1,14 @@
 import { WebSocketGateway, WebSocketServer, OnGatewayConnection, OnGatewayDisconnect } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { GarageDoorService } from '../../../rpi-garage-door/src';
-import { DOOR_STATUS_UPDATES, DOOR_IMAGE_UPDATES } from '../../../shared';
+// not the shared index: that also loads the client code and its dependencies, which the server does not ship
+import { DOOR_STATUS_UPDATES, DOOR_IMAGE_UPDATES } from '../../../shared/constants';
 import { AuthService } from '../auth/';
 import { ImagesService } from './images.service';
 import { OnModuleDestroy } from '@nestjs/common';
 
-@WebSocketGateway()
+// allowEIO3 keeps older socket.io v2 clients (such as installed Node-RED nodes) connecting
+@WebSocketGateway({ allowEIO3: true })
 export class DoorStatusGateway implements OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
     constructor(
         private garageDoorService: GarageDoorService,
@@ -25,7 +27,8 @@ export class DoorStatusGateway implements OnGatewayConnection, OnGatewayDisconne
     }
 
     public handleConnection(socket: Socket) {
-        const tokenValid = this.authService.validateToken(socket.handshake.query.token);
+        const token = socket.handshake.query.token;
+        const tokenValid = this.authService.validateToken(typeof token === 'string' ? token : undefined);
 
         if (tokenValid == null) {
             socket.disconnect(true);

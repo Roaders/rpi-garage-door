@@ -1,20 +1,22 @@
 
 <h2>Login</h2>
 
-<div *ngIf="error != null" class="alert alert-danger">
-    <span>Error: {{error}}</span>
-</div>
+@if (error != null) {
+    <div class="alert alert-danger">
+        <span>Error: {{error}}</span>
+    </div>
+}
 
 <form (ngSubmit) = "login(username.value, password.value)">
-    <div class="form-group">
-        <label for="username">Username:</label>
+    <div class="mb-3">
+        <label class="form-label" for="username">Username:</label>
         <input class="form-control" name="username" id="username" #username type="text">
     </div>
-    <div class="form-group">
-        <label for="password">Password:</label>
+    <div class="mb-3">
+        <label class="form-label" for="password">Password:</label>
         <input class="form-control" name="password" id="password" #password type="password">
     </div>
-    <div class="form-group">
+    <div class="mb-3">
         <input type="submit" class="btn btn-primary" value = "Submit">
     </div>
 </form>

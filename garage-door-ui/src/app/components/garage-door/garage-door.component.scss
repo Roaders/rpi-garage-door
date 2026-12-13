@@ -1,9 +1,6 @@
 
-@import "~bootstrap/scss/_functions";
-@import "~bootstrap/scss/_variables";
-
 h2{
-    color: $dark;
+    color: var(--bs-dark);
 }
 
 .button-container{
