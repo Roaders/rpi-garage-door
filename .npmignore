@@ -1,7 +1,8 @@
-garage-door-server/
-garage-door-ui/
-rpi-garage-door/
-.vscode/
-users.json
-userTokens.json
+/garage-door-server/
+/garage-door-ui/
+/rpi-garage-door/
+/.vscode/
+/.env
+/users.json
+/userTokens.json
 *.tgz
