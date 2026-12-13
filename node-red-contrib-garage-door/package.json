@@ -20,7 +20,7 @@
         "socket.io-client": "^4.8.4"
     },
     "devDependencies": {
-        "typescript": "~6.0.3"
+        "typescript": "~7.0.2"
     },
     "keywords": [
         "node-red"
