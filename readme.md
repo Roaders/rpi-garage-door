@@ -1,5 +1,42 @@
 # RPI Garage Door
 
+A Raspberry Pi wired to the garage door's opener button, two reed switches that sense whether the door is open or closed, and optionally a camera. The server drives the Pi's pins and serves a small API; everything that opens the door or shows its state is a client of that API.
+
+## How it fits together
+
+```
+                          ┌───────────────────────────────────────┐
+                          │ Raspberry Pi                          │
+   relay ──── opener ◀────┤  garage door server (garage-door      │
+   reed switches ────────▶│  start): GPIO, camera, users, API     │
+   camera ───────────────▶│                                       │
+                          └───────▲────────────▲───────────▲──────┘
+                      HTTP(S) +   │            │           │   HTTP(S) + socket.io
+                      socket.io   │            │           │
+                ┌─────────────────┴──┐ ┌───────┴────────┐ ┌┴──────────────────────┐
+                │ Web UI             │ │ Home Assistant │ │ Node-RED nodes        │
+                │ (served by the     │ │ bridge         │ │ (node-red-contrib-    │
+                │ server, in your    │ │ (garage-door   │ │ rpi-garage-door)      │
+                │ browser)           │ │ home-assist.)  │ │                       │
+                └────────────────────┘ └───────┬────────┘ └───────────────────────┘
+                                               │ MQTT
+                                       ┌───────┴────────┐
+                                       │ MQTT broker    │
+                                       │ (Mosquitto)    │
+                                       └───────┬────────┘
+                                               │ MQTT
+                                       ┌───────┴────────┐
+                                       │ Home Assistant │
+                                       └────────────────┘
+```
+
+Every client logs in with a user created by `garage-door create-user`, gets the door's state pushed to it over socket.io, and opens or closes the door through the server's HTTP API.
+
+| Client | What you get | Runs on | Set up |
+|---|---|---|---|
+| Web UI | Open and close buttons, live door state and camera pictures | Your browser; the server serves it | Nothing extra: open the server's address |
+| Home Assistant | A "Garage Door" cover entity for dashboards, automations and voice assistants | `garage-door home-assistant`, on the Pi or any machine that can reach the server and the MQTT broker | [Home Assistant](#home-assistant) |
+| Node-RED | A `garage-door` node that takes open and close messages and emits the door's state | Your Node-RED install | [Node-RED](#node-red) |
 ## Install
 
 Requires Node.js 22 or later. On 32-bit Raspberry Pi OS use Node.js 22: Node.js 24 and later only have 64-bit builds for ARM.
@@ -106,6 +143,51 @@ sudo systemctl start garage-door
 ```bash
 journalctl -u garage-door
 ```
+## Home Assistant
+
+The bridge shows the garage door in Home Assistant through [MQTT discovery](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery): it creates a "Garage Door" cover entity with its state (open, closed, opening, closing) and open and close actions, without any YAML.
+
+You need an MQTT broker and Home Assistant's MQTT integration. The Mosquitto broker add-on in Home Assistant is the simplest.
+
+1. Create a user for the bridge on the server:
+
+    ```bash
+    garage-door create-user
+    ```
+
+2. On the machine that runs the bridge, add its settings to `~/.garage-door/.env` (the same file as the server's when it runs on the Pi; run `garage-door generate-secret` first, as it overwrites `.env`):
+
+    ```
+    garageDoorUrl=http://localhost:3000
+    garageDoorUsername=home-assistant
+    garageDoorPassword=THE_PASSWORD
+    mqttUrl=mqtt://homeassistant.local:1883
+    mqttUsername=MQTT_USER
+    mqttPassword=MQTT_PASSWORD
+    ```
+
+    `garageDoorUrl` defaults to `http://localhost:3000`. `mqttUsername` and `mqttPassword` are optional, and `discoveryPrefix` changes the discovery prefix from `homeassistant`.
+
+3. Run it:
+
+    ```bash
+    garage-door home-assistant
+    ```
+
+    or as a service:
+
+    ```bash
+    garage-door systemd-unit home-assistant | sudo tee /etc/systemd/system/garage-door-home-assistant.service
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now garage-door-home-assistant
+    ```
+
+The entity shows as unavailable whenever the bridge can't reach the server or the broker. The bridge logs in again by itself when its login expires.
+
+## Node-RED
+
+Install `node-red-contrib-rpi-garage-door` from Node-RED's palette manager, add a `garage-door` node and point its config at the server's host, port and protocol with a user created by `garage-door create-user`. See the [node's readme](node-red-contrib-garage-door/readme.md) for its messages.
+
 ## Secure Certificate
 
 Install certbot:
