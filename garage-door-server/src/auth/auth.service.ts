@@ -5,7 +5,7 @@ import { JwtService } from '@nestjs/jwt';
 import { IUser, IAuthToken, IRefreshToken, IUserToken } from '../../../shared';
 import { randomBytes } from 'crypto';
 import { jwtConstants } from './constants';
-import { join } from 'path';
+import { dataPath } from '../../../shared/data-dir';
 import { existsSync, promises } from 'fs';
 import { verify } from 'jsonwebtoken';
 
@@ -61,7 +61,7 @@ export class AuthService {
     }
 
     private async readOrCreateRefreshToken(user: IUser): Promise<IRefreshToken> {
-        const tokensPath = join(__dirname, '../../../../', 'userTokens.json');
+        const tokensPath = dataPath('userTokens.json');
         let tokens: IUserToken[] = [];
 
         if (existsSync(tokensPath)) {

@@ -1,6 +1,6 @@
 import prompts from 'prompts';
 import { compareSync } from 'bcryptjs';
-import { join } from 'path';
+import { dataPath } from '../shared/data-dir';
 import { IUserAuth } from '../shared';
 import { existsSync, readFileSync } from 'fs';
 import { styleText } from 'util';
@@ -8,7 +8,7 @@ import { styleText } from 'util';
 console.log(`Check user credentials:`);
 
 function checkCredentials(username: string, password: string) {
-    const usersPath = join(process.cwd(), 'users.json');
+    const usersPath = dataPath('users.json');
     let users: IUserAuth[];
 
     if (existsSync(usersPath)) {

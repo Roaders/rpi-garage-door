@@ -1,7 +1,7 @@
 import prompts from 'prompts';
 import { styleText } from 'util';
-import { join } from 'path';
-import { writeFileSync } from 'fs';
+import { dataDir, dataPath } from '../shared/data-dir';
+import { mkdirSync, writeFileSync } from 'fs';
 import { randomBytes } from 'crypto';
 
 console.log(`Generating jwt secret...`);
@@ -16,9 +16,10 @@ async function createUser() {
         return;
     }
 
-    const envPath = join(process.cwd(), '.env');
+    const envPath = dataPath('.env');
     const secret = randomBytes(32).toString('hex');
 
+    mkdirSync(dataDir, { recursive: true });
     console.log(`Writing jwt secret to: '${envPath}'`);
     writeFileSync(envPath, `jwtSecret=${secret}`);
 }
