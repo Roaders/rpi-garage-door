@@ -2,6 +2,8 @@
 
 ## Install
 
+Requires Node.js 22 or later. On 32-bit Raspberry Pi OS use Node.js 22: Node.js 24 and later only have 64-bit builds for ARM.
+
 ### Clone from github and build
 (this can take a while on a raspberry pi)
 
@@ -33,13 +35,15 @@ bash <(curl -sL https://raw.githubusercontent.com/Roaders/rpi-garage-door/master
 
 this script:
 
- * Downloads the latest release page
- * uses wget to download the referenced tar
+ * Finds the latest release tar using the GitHub API
+ * downloads it to a temporary folder and checks it is a valid archive
  * stops the `garage-door` service
  * extracts the tar
  * rebuilds epoll (tar is compiled on 64 bit machine, most pis are 32 bit)
  * cleans up downloaded files
- * starts `garage-door` service
+ * starts `garage-door` service (this also happens if extracting or rebuilding fails)
+
+If the release can't be found or the download fails, the script exits before stopping the service.
 
 ### Create Users
 
@@ -58,6 +62,8 @@ npm run check-user
 ```
 npm run generate-secret
 ```
+
+This is required: the server will not start without a `jwtSecret` in `.env`.
 
 ### Run server (not as a service)
 

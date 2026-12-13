@@ -1,5 +1,5 @@
 import prompts from 'prompts';
-import chalk from 'chalk';
+import { styleText } from 'util';
 import { genSaltSync, hashSync } from 'bcryptjs';
 import { join } from 'path';
 import { IUserAuth } from '../shared';
@@ -15,7 +15,7 @@ async function createUser() {
     ]);
 
     if (responses.password !== responses.passwordCheck) {
-        console.log(chalk.red(`Passwords do not match. Exiting.`));
+        console.log(styleText('red', `Passwords do not match. Exiting.`));
         return;
     }
 

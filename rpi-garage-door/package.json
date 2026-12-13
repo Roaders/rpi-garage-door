@@ -8,8 +8,8 @@
         "build": "tsc",
         "lint": "eslint \"*/**/*.ts\"",
         "build:watch": "tsc --watch",
-        "test": "jest",
-        "test:watch": "jest --watch"
+        "test": "vitest run",
+        "test:watch": "vitest"
     },
     "repository": {
         "type": "git",
@@ -22,10 +22,11 @@
     },
     "homepage": "https://github.com/Roaders/rpi-garage-door#readme",
     "dependencies": {
-        "rpi-gpio": "^2.1.5",
-        "rxjs": "^6.5.4"
+        "rpi-gpio": "^2.1.7",
+        "rxjs": "^7.8.2"
     },
-    "devDependencies": {
-        "jest": "^26.0.1"
+    "allowScripts": {
+        "epoll": true,
+        "@parcel/watcher": false
     }
 }

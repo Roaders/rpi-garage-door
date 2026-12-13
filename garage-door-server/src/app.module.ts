@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-empty-function */
+
 import { Module, DynamicModule, Provider, ValueProvider } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { ServeStaticModule } from '@nestjs/serve-static';
@@ -7,7 +7,7 @@ import { join } from 'path';
 import { existsSync } from 'fs';
 import { AuthModule } from './auth';
 import { UsersModule } from './users/users.module';
-import chalk from 'chalk';
+import { styleText } from 'util';
 import { GarageDoorService } from '../../rpi-garage-door/src';
 import { DoorStatusGateway, ImagesService } from './services';
 import { AsyncIterableServiceFactory } from '../../rpi-garage-door/src/services/async-iterable.service';
@@ -25,7 +25,7 @@ if (existsSync(rootPath)) {
         }),
     );
 } else {
-    console.log(chalk.yellow(`WARNING: no docs folder found. Static files not available.`));
+    console.log(styleText('yellow', `WARNING: no docs folder found. Static files not available.`));
 }
 
 const serverConfig = parseConfig(process.env);

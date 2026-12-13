@@ -1,8 +1,8 @@
-require('dotenv').config();
+import 'dotenv/config';
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import chalk from 'chalk';
+import { styleText } from 'util';
 import { getSSLConfig, getPort, parseConfig } from './helpers';
 
 const serverConfig = parseConfig(process.env);
@@ -11,7 +11,7 @@ const httpsOptions = getSSLConfig(serverConfig);
 if (httpsOptions != null) {
     console.log(`Configuring HTTPS.`);
 } else {
-    console.log(chalk.red(`No certificate defined. Starting in http only mode.`));
+    console.log(styleText('red', `No certificate defined. Starting in http only mode.`));
 }
 
 async function bootstrap() {

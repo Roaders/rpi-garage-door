@@ -1,4 +1,5 @@
-import { DOOR_STATUS } from '../contracts';
+import { describe, expect, it } from 'vitest';
+import { DOOR_STATUS } from '../../../shared';
 import { getStatus } from './status-helper';
 
 interface IDoorStatusTest {

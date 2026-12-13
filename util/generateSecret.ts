@@ -1,5 +1,5 @@
 import prompts from 'prompts';
-import chalk from 'chalk';
+import { styleText } from 'util';
 import { join } from 'path';
 import { writeFileSync } from 'fs';
 import { randomBytes } from 'crypto';
@@ -12,7 +12,7 @@ async function createUser() {
     ]);
 
     if (!responses.confirm) {
-        console.log(chalk.red(`Exiting.`));
+        console.log(styleText('red', `Exiting.`));
         return;
     }
 

@@ -1,4 +1,4 @@
-import { Subject, Observable, from, Subscriber } from 'rxjs';
+import { Subject, Observable, from, Subscriber, lastValueFrom } from 'rxjs';
 import { AuthTokenService } from './auth-token.service';
 import { shareReplay, tap, map, catchError, mergeMap } from 'rxjs/operators';
 import axios, { AxiosResponse } from 'axios';
@@ -15,7 +15,10 @@ export class GarageDoorHttpService {
     private exchangeTokenStream: Observable<IAuthToken> | undefined;
     private initialSocketCreated = false;
 
-    constructor(private authTokenService: AuthTokenService, private socketFactory: SocketFactory) {
+    constructor(
+        private authTokenService: AuthTokenService,
+        private socketFactory: SocketFactory,
+    ) {
         authTokenService.tokenStream.subscribe(() => this.onNewToken());
 
         socketFactory.socketStream.subscribe((socket) => {
@@ -110,14 +113,12 @@ export class GarageDoorHttpService {
     }
 
     public login(username: string, password: string) {
-        return from(
-            axios.post<IAuthToken>(this.buildUrl('api/login'), { username, password }),
-        )
-            .pipe(
+        return lastValueFrom(
+            from(axios.post<IAuthToken>(this.buildUrl('api/login'), { username, password })).pipe(
                 map((response) => response.data),
                 tap((token) => (this.authTokenService.authToken = token)),
-            )
-            .toPromise();
+            ),
+        );
     }
 
     private buildUrl(path: string): string {
@@ -130,7 +131,7 @@ export class GarageDoorHttpService {
 
     public exchangeToken(): Promise<IAuthToken> {
         if (this.exchangeTokenStream != null) {
-            return this.exchangeTokenStream.toPromise();
+            return lastValueFrom(this.exchangeTokenStream);
         }
 
         this.exchangeTokenStream = from(
@@ -150,7 +151,7 @@ export class GarageDoorHttpService {
             shareReplay(1),
         );
 
-        return this.exchangeTokenStream.toPromise();
+        return lastValueFrom(this.exchangeTokenStream);
     }
 
     private onNewToken() {
@@ -158,12 +159,12 @@ export class GarageDoorHttpService {
     }
 
     private wrapPromise<T>(promiseFactory: () => Promise<AxiosResponse<T>>) {
-        return from(promiseFactory())
-            .pipe(
+        return lastValueFrom(
+            from(promiseFactory()).pipe(
                 catchError(() => from(this.exchangeToken()).pipe(mergeMap(() => promiseFactory()))),
                 map((response) => response.data),
-            )
-            .toPromise();
+            ),
+        );
     }
 
     private createSocket() {

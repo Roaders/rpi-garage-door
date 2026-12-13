@@ -1,20 +1,16 @@
 {
     "extends": "../tsconfig.json",
     "compilerOptions": {
-        "module": "commonjs",
-        "declaration": true,
+        "types": ["node"],
         "removeComments": true,
-        "emitDecoratorMetadata": true,
-        "experimentalDecorators": true,
-        "target": "es2017",
         "sourceMap": true,
         "outDir": "./dist",
-        "baseUrl": ".",
         "rootDir": "../",
         "incremental": true
     },
     "exclude": [
         "../node_modules",
+        "node_modules",
         "dist",
         "../dist"
     ]

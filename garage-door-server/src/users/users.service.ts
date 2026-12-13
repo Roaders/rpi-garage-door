@@ -1,26 +1,31 @@
 import { Injectable } from '@nestjs/common';
 import { join } from 'path';
 import { existsSync, promises } from 'fs';
-import chalk from 'chalk';
+import { styleText } from 'util';
 import { IUserAuth, IUser, IUserToken } from '../../../shared';
 
 @Injectable()
 export class UsersService {
+    private usersCache: { mtimeMs: number; users: IUserAuth[] } | undefined;
+
     public async findOne(username: string): Promise<IUserAuth | undefined> {
         const usersPath = join(__dirname, '../../../../', 'users.json');
 
-        let users: IUserAuth[];
-
-        if (existsSync(usersPath)) {
-            console.log(`Loading users from '${usersPath}'`);
-
-            users = JSON.parse((await promises.readFile(usersPath)).toString());
-        } else {
-            console.log(chalk.red(`Users file not found. Exiting.`));
+        if (!existsSync(usersPath)) {
+            console.log(styleText('red', `Users file not found. Exiting.`));
             return;
         }
 
-        return users.filter((user) => user.username === username)[0];
+        // only re-read the file when it changes (e.g. after npm run create-user)
+        const { mtimeMs } = await promises.stat(usersPath);
+        if (this.usersCache?.mtimeMs !== mtimeMs) {
+            console.log(`Loading users from '${usersPath}'`);
+
+            const users: IUserAuth[] = JSON.parse((await promises.readFile(usersPath)).toString());
+            this.usersCache = { mtimeMs, users };
+        }
+
+        return this.usersCache.users.filter((user) => user.username === username)[0];
     }
 
     public async findFromRefreshToken(refreshToken: string): Promise<IUser | undefined> {
@@ -31,7 +36,7 @@ export class UsersService {
         if (existsSync(tokensPath)) {
             tokens = JSON.parse((await promises.readFile(tokensPath)).toString());
         } else {
-            console.log(chalk.red(`findFromRefreshToken: Tokens file not found. Exiting.`));
+            console.log(styleText('red', `findFromRefreshToken: Tokens file not found. Exiting.`));
             return;
         }
 

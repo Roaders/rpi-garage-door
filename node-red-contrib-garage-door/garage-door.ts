@@ -1,8 +1,8 @@
-import { Red, Node, NodeProperties } from 'node-red';
+import { NodeAPI, Node, NodeDef } from 'node-red';
 import { IGarageDoorConfigNode } from './garage-door-config';
-import { DOOR_STATUS, IGarageDoorStatus, UPDATE_DOOR_STATUS } from 'shared';
+import { DOOR_STATUS, IGarageDoorStatus, UPDATE_DOOR_STATUS } from '../shared';
 
-export interface IGarageDoorProperties extends NodeProperties {
+export interface IGarageDoorProperties extends NodeDef {
     server: string;
 }
 
@@ -38,15 +38,15 @@ function createPayload(status: IGarageDoorStatus) {
     };
 }
 
-module.exports = function (module: Red) {
+module.exports = function (RED: NodeAPI) {
     function GarageDoorNode(this: IGarageDoorNode, config: IGarageDoorProperties) {
-        module.nodes.createNode(this, config);
+        RED.nodes.createNode(this, config);
 
-        this.server = module.nodes.getNode(config.server) as IGarageDoorConfigNode;
+        this.server = RED.nodes.getNode(config.server) as IGarageDoorConfigNode;
 
         updateStatus(this);
 
-        this.server.on('doorStatus', (status: IGarageDoorStatus) => {
+        this.server.addListener('doorStatus', (status: IGarageDoorStatus) => {
             this.send({ payload: createPayload(status) });
             updateStatus(this, status.status);
         });
@@ -55,7 +55,7 @@ module.exports = function (module: Red) {
             if (this.server == null) {
                 return;
             }
-            const payload: UPDATE_DOOR_STATUS | boolean | undefined = msg.payload;
+            const payload = msg.payload as UPDATE_DOOR_STATUS | boolean | undefined;
 
             let newStatus: UPDATE_DOOR_STATUS | undefined;
 
@@ -83,5 +83,5 @@ module.exports = function (module: Red) {
         });
     }
 
-    module.nodes.registerType('garage-door', GarageDoorNode);
+    RED.nodes.registerType('garage-door', GarageDoorNode);
 };

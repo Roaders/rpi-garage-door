@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { GarageDoorHttpService } from '../../../../../shared';
 import { Router } from '@angular/router';
 import { from } from 'rxjs';
@@ -6,10 +6,16 @@ import { from } from 'rxjs';
 @Component({
     selector: 'app-login',
     templateUrl: './login.component.html',
+    standalone: false,
+    // state is set from promises and socket events, so check on every zone.js change detection run
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./login.component.scss'],
 })
 export class LoginComponent {
-    constructor(private service: GarageDoorHttpService, private router: Router) {}
+    constructor(
+        private service: GarageDoorHttpService,
+        private router: Router,
+    ) {}
 
     private _error: string | undefined;
 
