@@ -4,74 +4,87 @@
 
 Requires Node.js 22 or later. On 32-bit Raspberry Pi OS use Node.js 22: Node.js 24 and later only have 64-bit builds for ARM.
 
-### Clone from github and build
+```bash
+npm install -g --allow-scripts=epoll rpi-garage-door-server
+```
+
+This installs the server, the web UI and the `garage-door` command. npm compiles `epoll`, the native module that reports GPIO changes, for your Pi during install. That needs `python3`, `make` and `g++` (`sudo apt-get install build-essential python3`). npm 12 and later only run its build script when you pass `--allow-scripts=epoll`; older npm versions ignore the flag.
+
+### Update
+
+```bash
+npm update -g --allow-scripts=epoll rpi-garage-door-server
+sudo systemctl restart garage-door
+```
+
+### Settings and users
+
+Settings (`.env`), users (`users.json`) and login tokens (`userTokens.json`) live in `~/.garage-door`, outside the install folder, so updates keep them. Set `GARAGE_DOOR_HOME` to use a different folder.
+
+Generate the secret used to sign logins. The server will not start without it:
+
+```bash
+garage-door generate-secret
+```
+
+Create users:
+
+```bash
+garage-door create-user
+```
+
+Check a username and password:
+
+```bash
+garage-door check-user
+```
+
+### Run server (not as a service)
+
+```bash
+garage-door start
+```
+
+### Moving from a release tarball install
+
+Earlier versions were extracted from a GitHub release tarball and read their settings from the folder they were extracted to. To move to the npm package:
+
+```bash
+sudo systemctl stop garage-door
+npm install -g --allow-scripts=epoll rpi-garage-door-server
+mkdir -p ~/.garage-door
+cp /home/pi/git/rpi-garage-door/{.env,users.json,userTokens.json} ~/.garage-door/
+```
+
+then set up the service again as below, which replaces the old unit file.
+
+### Build from source
+
 (this can take a while on a raspberry pi)
 
-```
+```bash
 git clone https://github.com/Roaders/rpi-garage-door.git
 cd rpi-garage-door
 npm install
 npm run build
-```
-
-### Install Latest Release from GitHub
-
-```bash
-mkdir rpi-garage-door
-cd rpi-garage-door
-wget -O /tmp/z.$$ https://github.com/Roaders/rpi-garage-door/releases/download/[LATEST_VERSION]/garage-door-opener-[LATEST_VERSION].tgz
-tar -zxvf /tmp/z.$$ --strip-components=1
-rm /tmp/z.$$
-npm rebuild
-```
-
-Or do the above steps with one script:
-
-```bash
-mkdir rpi-garage-door
-cd rpi-garage-door
-bash <(curl -sL https://raw.githubusercontent.com/Roaders/rpi-garage-door/master/update-release.sh)
-```
-
-this script:
-
- * Finds the latest release tar using the GitHub API
- * downloads it to a temporary folder and checks it is a valid archive
- * stops the `garage-door` service
- * extracts the tar
- * rebuilds epoll (tar is compiled on 64 bit machine, most pis are 32 bit)
- * cleans up downloaded files
- * starts `garage-door` service (this also happens if extracting or rebuilding fails)
-
-If the release can't be found or the download fails, the script exits before stopping the service.
-
-### Create Users
-
-```
-npm run create-user
-```
-
-### Verify User
-
-```
-npm run check-user
-```
-
-### Generate Secret for Jwt
-
-```
-npm run generate-secret
-```
-
-This is required: the server will not start without a `jwtSecret` in `.env`.
-
-### Run server (not as a service)
-
-```
 npm run start-prod
 ```
 
+`npm run create-user`, `npm run check-user` and `npm run generate-secret` run the same commands as `garage-door`.
+
 ## Running as a service
+
+### Setup
+
+`garage-door systemd-unit` prints a unit that runs the server as the current user with the current Node.js. Install and enable it:
+
+```bash
+garage-door systemd-unit | sudo tee /etc/systemd/system/garage-door.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now garage-door
+```
+
+Run these again after installing a new version of Node.js, as the unit points at the Node.js binary.
 
 ### Get Status
 
@@ -93,33 +106,6 @@ sudo systemctl start garage-door
 ```bash
 journalctl -u garage-door
 ```
-
-### Setup
-
-Create `/etc/systemd/system/garage-door.service`:
-
-```
-[Service]
-WorkingDirectory=/home/pi/git/rpi-garage-door
-ExecStart=npm run start-prod
-Restart=always
-StandardOutput=syslog
-StandardError=syslog
-SyslogIdentifier=garage-door
-User=pi
-Group=pi
-Environment=NODE_ENV=production
-
-[Install]
-WantedBy=multi-user.target
-```
-
-and enable the service:
-
-```bash
-sudo systemctl enable garage-door.service
-```
-
 ## Secure Certificate
 
 Install certbot:
@@ -150,7 +136,7 @@ IMPORTANT NOTES:
    "certbot renew"
 ```
 
-copy `/etc/letsencrypt/live/MYDOMAIN/fullchain.pem` and `/etc/letsencrypt/live/MYDOMAIN/privkey.pem` into `.env` file in root of web server:
+copy `/etc/letsencrypt/live/MYDOMAIN/fullchain.pem` and `/etc/letsencrypt/live/MYDOMAIN/privkey.pem` into `~/.garage-door/.env`:
 
 ```
 keyPath=/etc/letsencrypt/live/MYDOMAIN/privkey.pem

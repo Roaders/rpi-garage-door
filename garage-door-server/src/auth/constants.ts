@@ -1,5 +1,5 @@
 if (!process.env.jwtSecret) {
-    throw new Error(`jwtSecret not defined in '.env'. Run 'npm run generate-secret' to create one.`);
+    throw new Error(`jwtSecret not defined in '.env'. Run 'garage-door generate-secret' to create one.`);
 }
 
 export const jwtConstants = {

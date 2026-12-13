@@ -1,15 +1,17 @@
 {
-    "name": "garage-door-opener",
+    "name": "rpi-garage-door-server",
     "version": "1.6.0",
-    "description": "",
-    "main": "index.js",
+    "description": "Raspberry Pi garage door opener: server, web UI and command line tools",
+    "bin": {
+        "garage-door": "dist/util/cli.js"
+    },
+    "files": [
+        "dist"
+    ],
     "engines": {
         "node": ">=22"
     },
     "scripts": {
-        "postinstall": "concurrently --kill-others-on-fail npm:install:*",
-        "install:server": "cd garage-door-server && npm install",
-        "install:lib": "cd rpi-garage-door && npm install",
         "clean": "rimraf --glob dist \"*.tgz\"",
         "lint": "concurrently --kill-others-on-fail npm:lint:*",
         "lint:server": "cd garage-door-server && npm run lint",
@@ -30,10 +32,10 @@
         "prebuild-release": "npm run clean",
         "build-release": "npm run build",
         "postbuild-release": "npm pack",
-        "start-prod": "node dist/garage-door-server/src/main.js",
-        "create-user": "node dist/util/createUser",
-        "check-user": "node dist/util/checkUser",
-        "generate-secret": "node dist/util/generateSecret",
+        "start-prod": "node dist/util/cli.js start",
+        "create-user": "node dist/util/cli.js create-user",
+        "check-user": "node dist/util/cli.js check-user",
+        "generate-secret": "node dist/util/cli.js generate-secret",
         "version": "concurrently npm:copy-version:* && git add garage-door-server/package.json garage-door-ui/package.json node-red-contrib-garage-door/package.json rpi-garage-door/package.json",
         "copy-version:server": "copy-partial-json -s package.json -t garage-door-server/package.json -k version",
         "copy-version:ui": "copy-partial-json -s package.json -t garage-door-ui/package.json -k version",
@@ -75,6 +77,7 @@
         "@fortawesome/angular-fontawesome": "^5.1.0",
         "@fortawesome/fontawesome-svg-core": "^7.3.1",
         "@fortawesome/free-solid-svg-icons": "^7.3.1",
+        "@nestjs/cli": "^12.0.15",
         "@nestjs/schematics": "^12.0.17",
         "@nestjs/testing": "^12.6.3",
         "@types/express": "^5.0.6",
@@ -119,27 +122,5 @@
         "@parcel/watcher": false,
         "lmdb": false,
         "msgpackr-extract": false
-    },
-    "bundleDependencies": [
-        "@nestjs/common",
-        "@nestjs/core",
-        "@nestjs/jwt",
-        "@nestjs/passport",
-        "@nestjs/platform-express",
-        "@nestjs/platform-socket.io",
-        "@nestjs/serve-static",
-        "@nestjs/websockets",
-        "bcryptjs",
-        "dotenv",
-        "passport",
-        "passport-http",
-        "passport-jwt",
-        "passport-local",
-        "prompts",
-        "reflect-metadata",
-        "rxjs",
-        "rpi-gpio",
-        "pi-camera",
-        "jsonwebtoken"
-    ]
+    }
 }

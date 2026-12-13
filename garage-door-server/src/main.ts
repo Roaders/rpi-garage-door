@@ -1,9 +1,12 @@
-import 'dotenv/config';
+import './load-env';
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { styleText } from 'util';
 import { getSSLConfig, getPort, parseConfig } from './helpers';
+import { dataDir } from '../../shared/data-dir';
+
+console.log(`Reading settings and users from '${dataDir}'`);
 
 const serverConfig = parseConfig(process.env);
 const httpsOptions = getSSLConfig(serverConfig);

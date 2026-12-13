@@ -29,7 +29,13 @@ jobs:
               if: startsWith(github.ref, 'refs/tags/')
               uses: softprops/action-gh-release@v2
               with:
-                  files: garage-door-opener-*.tgz
+                  files: rpi-garage-door-server-*.tgz
+
+            - name: Publish rpi-garage-door-server to npm
+              if: startsWith(github.ref, 'refs/tags/')
+              run: npm publish ./rpi-garage-door-server-*.tgz
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
             - name: Publish node-red-contrib-rpi-garage-door to npm
               if: startsWith(github.ref, 'refs/tags/')

@@ -1,22 +1,22 @@
 import { Injectable } from '@nestjs/common';
-import { join } from 'path';
 import { existsSync, promises } from 'fs';
 import { styleText } from 'util';
 import { IUserAuth, IUser, IUserToken } from '../../../shared';
+import { dataPath } from '../../../shared/data-dir';
 
 @Injectable()
 export class UsersService {
     private usersCache: { mtimeMs: number; users: IUserAuth[] } | undefined;
 
     public async findOne(username: string): Promise<IUserAuth | undefined> {
-        const usersPath = join(__dirname, '../../../../', 'users.json');
+        const usersPath = dataPath('users.json');
 
         if (!existsSync(usersPath)) {
             console.log(styleText('red', `Users file not found. Exiting.`));
             return;
         }
 
-        // only re-read the file when it changes (e.g. after npm run create-user)
+        // only re-read the file when it changes (e.g. after garage-door create-user)
         const { mtimeMs } = await promises.stat(usersPath);
         if (this.usersCache?.mtimeMs !== mtimeMs) {
             console.log(`Loading users from '${usersPath}'`);
@@ -29,7 +29,7 @@ export class UsersService {
     }
 
     public async findFromRefreshToken(refreshToken: string): Promise<IUser | undefined> {
-        const tokensPath = join(__dirname, '../../../../', 'userTokens.json');
+        const tokensPath = dataPath('userTokens.json');
 
         let tokens: IUserToken[];
 
