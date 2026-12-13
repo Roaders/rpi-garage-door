@@ -1,1 +1,1 @@
-export * from './status-helper.ts';
+export * from './status-helper';
