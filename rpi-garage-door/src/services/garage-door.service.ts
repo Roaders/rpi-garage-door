@@ -1,9 +1,10 @@
 import { IGarageDoorStatus, UPDATE_DOOR_STATUS, DOOR_STATUS } from '../../../shared';
 import { AsyncIterableServiceFactory, AsyncIterableService } from './async-iterable.service';
-import gpio from 'rpi-gpio';
-import { combineLatest, from, Observable, fromEvent, lastValueFrom } from 'rxjs';
+import { BinaryValue, Gpio } from 'onoff';
+import { combineLatest, from, Observable, lastValueFrom } from 'rxjs';
 import { take, map, tap, delay, mergeMap } from 'rxjs/operators';
 import { getStatus } from '../helpers/status-helper';
+import { getGpioBase, getSysfsGpioNumber } from '../helpers/gpio-pins';
 import { IGarageDoorOptions } from '../contracts';
 
 function unsupportedWrite(state: never): IGarageDoorStatus {
@@ -31,34 +32,47 @@ export class GarageDoorService {
         this.events = factory.create();
         this._options = { ...defaultOptions, ...options };
 
-        gpio.setMode(this._options.pinAddressingMode);
-        const openPinPromise = gpio.promise.setup(this._options.doorOpenSwitchPin, 'in', 'both');
-        const closePinPromise = gpio.promise.setup(this._options.doorClosedSwitchPin, 'in', 'both');
-        gpio.setup(this._options.buttonPressRelayPin, this._options.invertRelayControl ? 'high' : 'low');
-        if (this._options.twoButtonMode) {
-            gpio.setup(this._options.openButtonPressRelayPin, this._options.invertRelayControl ? 'high' : 'low');
-        }
+        const base = getGpioBase();
+        const createPin = (pin: number, direction: 'in' | 'high' | 'low') =>
+            new Gpio(
+                getSysfsGpioNumber(pin, this._options.pinAddressingMode, base),
+                direction,
+                direction === 'in' ? 'both' : 'none',
+            );
 
-        fromEvent(gpio, 'change')
+        this._doorOpenSwitch = createPin(this._options.doorOpenSwitchPin, 'in');
+        this._doorClosedSwitch = createPin(this._options.doorClosedSwitchPin, 'in');
+        const relayOff = this._options.invertRelayControl ? 'high' : 'low';
+        this._closeRelay = createPin(this._options.buttonPressRelayPin, relayOff);
+        this._openRelay = this._options.twoButtonMode
+            ? createPin(this._options.openButtonPressRelayPin, relayOff)
+            : this._closeRelay;
+
+        new Observable<void>((subscriber) => {
+            const onChange = (error: Error | null | undefined) =>
+                error ? console.error(`GarageDoorService: switch error: ${error}`) : subscriber.next();
+            this._doorOpenSwitch.watch(onChange);
+            this._doorClosedSwitch.watch(onChange);
+        })
             .pipe(
                 delay(this._options.stateChangeDelay),
                 mergeMap(() => this.onStatusUpdate()),
             )
             .subscribe();
 
-        combineLatest([openPinPromise, closePinPromise])
-            .pipe(mergeMap(() => this.updateStatusFromPins()))
-            .subscribe();
+        this.updateStatusFromPins().subscribe();
     }
+
+    private readonly _doorOpenSwitch: Gpio;
+    private readonly _doorClosedSwitch: Gpio;
+    private readonly _closeRelay: Gpio;
+    private readonly _openRelay: Gpio;
 
     public readonly events: AsyncIterableService<IGarageDoorStatus>;
 
     public async getState(): Promise<IGarageDoorStatus> {
         return lastValueFrom(
-            combineLatest([
-                this.readPin(this._options.doorOpenSwitchPin),
-                this.readPin(this._options.doorClosedSwitchPin),
-            ]).pipe(
+            combineLatest([this.readPin(this._doorOpenSwitch), this.readPin(this._doorClosedSwitch)]).pipe(
                 map(([doorOpen, doorClosed]) => getStatus(doorOpen, doorClosed, this._status?.status)),
                 map<DOOR_STATUS, IGarageDoorStatus>((status) => ({ status })),
             ),
@@ -130,18 +144,17 @@ export class GarageDoorService {
     }
 
     private pressButton(value: UPDATE_DOOR_STATUS) {
-        const targetPin =
-            this._options.twoButtonMode && value === 'OPEN'
-                ? this._options.openButtonPressRelayPin
-                : this._options.buttonPressRelayPin;
+        const relay = value === 'OPEN' ? this._openRelay : this._closeRelay;
+        const on: BinaryValue = this._options.invertRelayControl ? 0 : 1;
+        const off: BinaryValue = this._options.invertRelayControl ? 1 : 0;
 
         // Set relay to on
         return lastValueFrom(
-            from(gpio.promise.write(targetPin, !this._options.invertRelayControl)).pipe(
+            from(relay.write(on)).pipe(
                 // wait for delay
                 delay(this._options.buttonPressInterval),
                 //set relay to off
-                mergeMap(() => from(gpio.promise.write(targetPin, this._options.invertRelayControl))),
+                mergeMap(() => from(relay.write(off))),
                 tap(() => {
                     this._doorMovementTimeoutReference = setTimeout(
                         () => this.handleTimeout(),
@@ -161,7 +174,10 @@ export class GarageDoorService {
 
     private _doorMovementTimeoutReference: NodeJS.Timeout | undefined;
 
-    private readPin(pin: number): Observable<boolean> {
-        return from(gpio.promise.read(pin) as Promise<boolean>).pipe(take(1));
+    private readPin(pin: Gpio): Observable<boolean> {
+        return from(pin.read()).pipe(
+            take(1),
+            map((value) => value === 1),
+        );
     }
 }
