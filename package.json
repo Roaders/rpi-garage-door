@@ -1,6 +1,6 @@
 {
     "name": "rpi-garage-door-server",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "description": "Raspberry Pi garage door opener: server, web UI and command line tools",
     "bin": {
         "garage-door": "dist/util/cli.js"
