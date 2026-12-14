@@ -37,12 +37,24 @@ Every client logs in with a user created by `garage-door create-user`, gets the 
 | Web UI | Open and close buttons, live door state and camera pictures | Your browser; the server serves it | Nothing extra: open the server's address |
 | Home Assistant | A "Garage Door" cover entity for dashboards, automations and voice assistants | `garage-door home-assistant`, on the Pi or any machine that can reach the server and the MQTT broker | [Home Assistant](#home-assistant) |
 | Node-RED | A `garage-door` node that takes open and close messages and emits the door's state | Your Node-RED install | [Node-RED](#node-red) |
+
 ## Install
 
-Requires Node.js 22 or later. On 32-bit Raspberry Pi OS use Node.js 22: Node.js 24 and later only have 64-bit builds for ARM.
+Runs on Raspberry Pi OS Bookworm or later, 32 or 64-bit, on any Pi that can run Node.js 22 (not the original Pi Zero or Pi 1). Buster is too old: Node.js 22 needs a newer C++ runtime than it has.
+
+Requires Node.js 22 or later, which is newer than the version Raspberry Pi OS packages. This installs the latest official Node.js 22 build for your Pi into `/usr/local`:
 
 ```bash
-npm install -g --allow-scripts=epoll rpi-garage-door-server
+ARCH=$(uname -m | sed 's/aarch64/arm64/')
+FILE=$(curl -s https://nodejs.org/dist/latest-v22.x/ | grep -o "node-v22[^\"]*-linux-$ARCH.tar.xz" | head -1)
+curl -O "https://nodejs.org/dist/latest-v22.x/$FILE"
+sudo tar -xJf "$FILE" -C /usr/local --strip-components=1
+```
+
+Then install the server:
+
+```bash
+sudo npm install -g --allow-scripts=epoll rpi-garage-door-server
 ```
 
 This installs the server, the web UI and the `garage-door` command. npm compiles `epoll`, the native module that reports GPIO changes, for your Pi during install. That needs `python3`, `make` and `g++` (`sudo apt-get install build-essential python3`). npm 12 and later only run its build script when you pass `--allow-scripts=epoll`; older npm versions ignore the flag.
@@ -50,7 +62,7 @@ This installs the server, the web UI and the `garage-door` command. npm compiles
 ### Update
 
 ```bash
-npm update -g --allow-scripts=epoll rpi-garage-door-server
+sudo npm update -g --allow-scripts=epoll rpi-garage-door-server
 sudo systemctl restart garage-door
 ```
 
@@ -88,7 +100,7 @@ Earlier versions were extracted from a GitHub release tarball and read their set
 
 ```bash
 sudo systemctl stop garage-door
-npm install -g --allow-scripts=epoll rpi-garage-door-server
+sudo npm install -g --allow-scripts=epoll rpi-garage-door-server
 mkdir -p ~/.garage-door
 cp /home/pi/git/rpi-garage-door/{.env,users.json,userTokens.json} ~/.garage-door/
 ```
