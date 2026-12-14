@@ -106,8 +106,14 @@ mqttClient.on('connect', () => {
 
 mqttClient.on('error', (error) => console.error(`MQTT error: ${printError(error)}`));
 
-mqttClient.on('message', (topic, payload) => {
+mqttClient.on('message', (topic, payload, packet) => {
     if (topic !== commandTopic) {
+        return;
+    }
+
+    // the broker replays a retained command on every reconnect, which would open or close the door each time
+    if (packet.retain) {
+        console.warn(`Ignoring retained command on '${commandTopic}'`);
         return;
     }
 
